@@ -77,6 +77,45 @@ img { display: block; max-width: 100%; }
 .fees .eyebrow { color: #eac4a9; }
 .fees article { border-color: #788676; }
 .fees article p { color: #eee9dd; }
+.contacts { margin-top: 32px; }
+.contact-person {
+  display: grid;
+  grid-template-columns: minmax(max-content, 44%) min(45%, 220px);
+  align-items: center;
+  gap: clamp(8px, 1.5vw, 24px);
+  padding-block: 20px;
+  border-top: 1px solid var(--line);
+}
+.contact-person h3 { font-size: clamp(1.35rem, 2.3vw, 1.9rem); line-height: 1.4; }
+.contact-person img { width: 100%; height: auto; }
+.contact-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  min-height: 44px;
+  margin-top: 8px;
+  border-bottom: 1px solid #ba8c6d;
+  font-size: clamp(1rem, 1.65vw, 1.28rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .035em;
+  white-space: nowrap;
+}
+.contact-phone svg { width: 1em; height: 1em; color: var(--rust); }
+.contact-phone:hover, .contact-phone:focus-visible { color: var(--rust); border-color: currentColor; }
+@media (max-width: 700px) {
+  .contacts { grid-template-columns: minmax(0, 1fr); }
+  .contact-person { grid-template-columns: minmax(max-content, 260px) min(51%, 202px); padding-block: 12px; }
+  .contact-phone { letter-spacing: normal; }
+}
+@media (max-width: 380px) {
+  .navlinks { gap: 10px; font-size: .82rem; }
+  .contact-person { grid-template-columns: 1fr 46%; }
+  .contact-phone { gap: 5px; font-size: .95rem; }
+}
+@media (max-width: 309px) {
+  .contact-person { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .contact-person img { max-width: 180px; }
+}
 footer { padding: 42px 0; background: var(--deep); color: var(--paper); }
 .footer-layout { display: flex; gap: 16px; align-items: end; justify-content: space-between; }
 footer h3 { margin-bottom: 4px; font-size: 1.3rem; }
