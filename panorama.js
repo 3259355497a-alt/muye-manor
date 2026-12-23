@@ -20,7 +20,7 @@ let pendingImage;
 let renderFrame = 0;
 let yaw = 0;
 let pitch = 0;
-let fov = 66;
+let fov = maxFov;
 let gyro = null;
 let gyroStatusTimer;
 
@@ -242,7 +242,7 @@ function openScene(card) {
   document.querySelector('#scene-info').textContent = card.querySelector('small')?.textContent ?? '';
   inform('正在加载全景…');
   dialog.showModal();
-  setZoom(66);
+  setZoom(maxFov);
   try {
     renderer ??= createRenderer();
     loadPanorama();
