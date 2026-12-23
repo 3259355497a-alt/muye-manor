@@ -17,6 +17,7 @@ let renderer;
 let scene;
 let textureReady = false;
 let pendingImage;
+let lastZoom = 0;
 let renderFrame = 0;
 let yaw = 0;
 let pitch = 0;
@@ -196,41 +197,50 @@ async function loadPanorama() {
     return;
   }
   const { detail, panorama } = scene.dataset;
-  const sources = detail && renderer.maxTextureSize >= 8192 ? [detail, panorama] : [panorama];
+  const canUpgrade = detail && renderer.maxTextureSize >= 8192;
+  // Online, make the smaller sphere interactive before requesting the original.
+  // On disk the original needs no network transfer.
+  const sources = !canUpgrade ? [panorama] :
+    location.protocol === 'file:' ? [detail, panorama] : [panorama, detail];
   for (const source of sources) {
     const image = new Image();
     pendingImage = image;
+    const current = () => pendingImage === image && dialog.open;
     image.decoding = 'async';
-    inform(source === detail ? '正在加载原图…' : '正在加载全景…');
+    image.fetchPriority = textureReady ? 'auto' : 'high';
+    if (!textureReady) inform(source === detail ? '正在加载原图…' : '正在加载全景…');
     try {
       image.src = source;
       await image.decode();
-      if (pendingImage !== image || !dialog.open) return;
+      if (!current()) return;
       const width = image.naturalWidth;
       if (width !== 2 * image.naturalHeight || (width & (width - 1)) !== 0) {
         throw new Error('Expected a power-of-two 2:1 panorama');
       }
+
+      // Wait for a pause in dragging or zooming before replacing the texture.
+      while (textureReady && (pointers.size || performance.now() - lastZoom < 160)) {
+        await new Promise(resolve => setTimeout(resolve, 80));
+        if (!current()) return;
+      }
       renderer.upload(image);
-      // Submit a complete first frame under the loading cover. Never replace
-      // the active texture while the visitor is dragging or zooming.
-      renderer.draw(cameraMatrix(manualRotation()));
-    } catch {
-      if (pendingImage !== image || !dialog.open) return;
-      pendingImage = null;
-      continue;
-    }
-    renderFrame = requestAnimationFrame(() => {
-      renderFrame = 0;
-      if (pendingImage !== image || !dialog.open) return;
-      pendingImage = null;
-      textureReady = true;
       renderer.draw(cameraMatrix(gyro?.rotation ?? manualRotation()));
-      inform();
-      if (source !== detail) showGyroStatus('当前使用兼容画质。', 3000);
-    });
-    return;
+      if (!textureReady) {
+        await new Promise(requestAnimationFrame);
+        if (!current()) return;
+        renderer.draw(cameraMatrix(gyro?.rotation ?? manualRotation()));
+        textureReady = true;
+        inform();
+      }
+      pendingImage = null;
+      if (source === detail) return;
+    } catch {
+      if (!current()) return;
+      pendingImage = null;
+    }
   }
-  inform('全景加载失败，请检查网络或图片文件后重新打开。');
+  if (!textureReady) inform('全景加载失败，请检查网络或图片文件后重新打开。');
+  else if (!gyro && !gyroStatus.textContent) showGyroStatus('当前使用兼容画质。', 3000);
 }
 
 function openScene(card) {
@@ -261,6 +271,7 @@ function endScene() {
 }
 
 function setZoom(value) {
+  lastZoom = performance.now();
   fov = Math.max(minFov, Math.min(maxFov, value));
   zoomIn.disabled = fov === minFov;
   zoomOut.disabled = fov === maxFov;
